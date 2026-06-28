@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Crypto Portfolio</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0a0e1a; color:#e2e8f0; font-family:'Inter',sans-serif; padding:18px 13px 40px; min-height:100vh; }
+  .header { text-align:center; margin-bottom:16px; }
+  .label { color:#334155; font-size:9px; letter-spacing:3px; text-transform:uppercase; margin-bottom:3px; }
+  .total { font-size:32px; font-weight:900; background:linear-gradient(135deg,#f6d365,#fda085); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .sub { font-size:11px; color:#475569; margin-top:2px; }
+  .status-row { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:7px; flex-wrap:wrap; }
+  .status { font-size:9px; }
+  .btn { padding:5px 16px; border-radius:20px; border:none; cursor:pointer; font-size:11px; font-weight:700; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; }
+  .btn:disabled { background:#1e293b; color:#475569; cursor:default; }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+  .card { background:#111827; border-radius:10px; padding:8px 5px; text-align:center; }
+  .card-label { font-size:8px; color:#475569; font-weight:700; }
+  .card-val { font-size:11px; font-weight:800; margin-top:2px; }
+  .ath-bar { background:#111827; border-radius:12px; padding:10px 14px; margin-bottom:12px; border:1px solid #1e293b; }
+  .ath-row { display:flex; justify-content:space-between; margin-bottom:4px; font-size:9px; font-weight:700; }
+  .ath-track { background:#1e293b; border-radius:5px; height:8px; overflow:hidden; }
+  .ath-fill { height:100%; background:linear-gradient(90deg,#f6d365,#fda085); border-radius:5px; transition:width .6s; }
+  .ath-center { text-align:center; margin-top:4px; font-size:9px; color:#64748b; }
+  .tabs { display:flex; gap:6px; justify-content:center; margin-bottom:12px; }
+  .tab { padding:7px 18px; border-radius:20px; border:none; cursor:pointer; font-size:11px; font-weight:700; background:#1a1f2e; color:#64748b; }
+  .tab.active { background:linear-gradient(135deg,#f6d365,#fda085); color:#0a0e1a; }
+  .ex-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  .ex-card { background:#111827; border-radius:10px; padding:8px 9px; }
+  .ex-name { font-size:8px; font-weight:700; }
+  .ex-val { font-size:13px; font-weight:800; color:#f1f5f9; margin-top:2px; }
+  .ex-pct { font-size:8px; color:#64748b; }
+  table { width:100%; background:#111827; border-radius:14px; overflow:hidden; border-collapse:collapse; margin-bottom:12px; }
+  .table-header { padding:10px 12px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; }
+  .table-header h2 { font-size:12px; font-weight:700; color:#f1f5f9; }
+  th { font-size:7px; color:#334155; font-weight:700; text-transform:uppercase; padding:5px 12px; border-bottom:1px solid #1e293b; text-align:left; }
+  td { padding:8px 12px; border-bottom:1px solid #0f172a; vertical-align:middle; font-size:11px; }
+  .coin-name { font-size:12px; font-weight:800; color:#f1f5f9; }
+  .ex-badge { display:inline-block; font-size:7px; font-weight:700; border-radius:3px; padding:1px 4px; margin-top:1px; }
+  .qty { font-size:8px; color:#475569; margin-top:1px; }
+  .price { font-weight:700; color:#f1f5f9; }
+  .krw-price { font-size:8px; color:#475569; }
+  .val-krw { font-weight:700; color:#f1f5f9; }
+  .pct { font-size:8px; color:#22c55e; }
+  .pnl-val { font-size:11px; font-weight:700; }
+  .ath-pct { font-size:7px; color:#f59e0b; }
+  .no-avg { font-size:7px; color:#334155; }
+  .footer { text-align:center; color:#1e293b; font-size:8px; margin-top:4px; }
+  canvas { display:block; margin:0 auto; }
+  #pieCanvas { max-width:280px; height:220px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="label">MY CRYPTO PORTFOLIO</div>
+  <div class="total" id="totalVal">₩ ···</div>
+  <div class="sub" id="subInfo">5개 거래소 · 22종목 · $1≈₩<span id="fxVal">1,450</span></div>
+  <div class="status-row">
+    <span class="status" id="statusMsg" style="color:#64748b">로딩 중…</span>
+    <button class="btn" id="refreshBtn" onclick="fetchAll()">🔄 갱신</button>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="card-label">총 자산</div><div class="card-val" id="c1" style="color:#fda085">—</div></div>
+  <div class="card"><div class="card-label">투자금</div><div class="card-val" id="c2" style="color:#94a3b8">—</div></div>
+  <div class="card"><div class="card-label">평가손익</div><div class="card-val" id="c3">—</div></div>
+  <div class="card"><div class="card-label">수익률</div><div class="card-val" id="c4">—</div></div>
+</div>
+
+<div class="ath-bar">
+  <div class="ath-row">
+    <span style="color:#64748b">현재 <span id="athCur">—</span></span>
+    <span style="color:#f6d365">전고점 <span id="athMax">—</span></span>
+  </div>
+  <div class="ath-track"><div class="ath-fill" id="athFill" style="width:0%"></div></div>
+  <div class="ath-center">ATH 달성 시 <span id="athGain" style="color:#fda085;font-weight:700">—</span> <span id="athMult"></span></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setView('table')">📋 상세</button>
+  <button class="tab" onclick="setView('ex')">🏦 거래소</button>
+</div>
+
+<div id="viewTable">
+  <div style="background:#111827;border-radius:14px;overflow:hidden;margin-bottom:12px;">
+    <div class="table-header"><h2>📋 코인별 상세</h2></div>
+    <table>
+      <tr>
+        <th>코인·거래소</th>
+        <th>실시간가격</th>
+        <th style="text-align:right">보유가치</th>
+        <th style="text-align:right">평단·PnL</th>
+      </tr>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="viewEx" style="display:none">
+  <div class="ex-cards" id="exCards"></div>
+</div>
+
+<div class="footer">시세: CoinGecko 실시간 · 2분 자동갱신 · 투자 참고용</div>
+
+<script>
+const HOLDINGS = [
+  {coin:"BTC",   ex:"업비트",  qty:0.01674783,    avg:null},
+  {coin:"OCEAN", ex:"업비트",  qty:1052.65313537, avg:null},
+  {coin:"XRP",   ex:"업비트",  qty:111.71060632,  avg:null},
+  {coin:"ANKR",  ex:"업비트",  qty:20240.8167061, avg:null},
+  {coin:"ORDI",  ex:"Binance", qty:22.85712,      avg:3.11},
+  {coin:"XRP",   ex:"Binance", qty:66.6333,       avg:1.04},
+  {coin:"RENDER",ex:"Binance", qty:18.70128,      avg:1.60},
+  {coin:"SHIB",  ex:"Binance", qty:5450823.72,    avg:0.00000458},
+  {coin:"GRT",   ex:"Binance", qty:1047.951,      avg:0.01906},
+  {coin:"FET",   ex:"Binance", qty:90.0099,       avg:0.17739501},
+  {coin:"PENDLE",ex:"Binance", qty:7.992,         avg:1.24},
+  {coin:"BTC",   ex:"Binance", qty:0.00000894,    avg:94850.11},
+  {coin:"BEAMX", ex:"Binance", qty:0.76858205,    avg:0.01560016},
+  {coin:"ONDO",  ex:"Binance", qty:31.3686,       avg:null},
+  {coin:"SAVM",  ex:"Bitget",  qty:2385.77329749, avg:null},
+  {coin:"ELON",  ex:"Gate.io", qty:2171024036,    avg:null},
+  {coin:"AGI",   ex:"Gate.io", qty:7327.28,       avg:null},
+  {coin:"ZEREBRO",ex:"Gate.io",qty:829.17,        avg:null},
+  {coin:"DEGEN", ex:"Gate.io", qty:16473.51,      avg:null},
+  {coin:"XRP",   ex:"빗썸",    qty:4198.40040866, avg:null},
+  {coin:"BTC",   ex:"빗썸",    qty:0.00000506,    avg:null},
+  {coin:"SOL",   ex:"빗썸",    qty:0.00059554,    avg:null},
+];
+
+const ATH = {BTC:108786,OCEAN:1.81,XRP:3.65,ANKR:0.2176,ORDI:95.52,RENDER:13.53,SHIB:0.00009,GRT:2.90,FET:3.47,PENDLE:7.52,BEAMX:0.0405,ONDO:2.14,SAVM:14.77,ELON:0.00000259,AGI:3.93,ZEREBRO:0.7873,DEGEN:0.06451,SOL:294};
+const EX_COLOR = {"업비트":"#1262E2","Binance":"#F0B90B","Bitget":"#00C2CB","Gate.io":"#E55B28","빗썸":"#E8343A"};
+const CG_IDS = {BTC:"bitcoin",OCEAN:"ocean-protocol",XRP:"ripple",ANKR:"ankr",ORDI:"ordinals",RENDER:"render-token",SHIB:"shiba-inu",GRT:"the-graph",FET:"fetch-ai",PENDLE:"pendle",BEAMX:"beam-2",ONDO:"ondo-finance",SAVM:"satoshivm",ELON:"dogelon-mars",AGI:"delysium",ZEREBRO:"zerebro",DEGEN:"degen-base",SOL:"solana"};
+
+let prices = {};
+let fx = 1450;
+let currentView = 'table';
+
+const f  = n => n==null?"—":n>=1e8?(n/1e8).toFixed(2)+"억":n>=1e4?Math.round(n/1e4)+"만":Math.round(n).toLocaleString();
+const fu = n => n==null?"—":n>=1000?"$"+n.toLocaleString(undefined,{maximumFractionDigits:0}):n>=1?"$"+n.toFixed(3):n>=0.0001?"$"+n.toFixed(5):"$"+n.toExponential(2);
+const fq = q => q>=1e9?(q/1e9).toFixed(2)+"B":q>=1e6?(q/1e6).toFixed(2)+"M":q>=1000?q.toLocaleString(undefined,{maximumFractionDigits:1}):q>=1?q.toFixed(4):q.toPrecision(3);
+const pc = p => p==null?"#64748b":p>=0?"#22c55e":"#ef4444";
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('viewTable').style.display = v==='table'?'block':'none';
+  document.getElementById('viewEx').style.display = v==='ex'?'block':'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', (i===0&&v==='table')||(i===1&&v==='ex'));
+  });
+  if(v==='ex') renderEx();
+}
+
+async function fetchAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true; btn.textContent = '조회 중…';
+  document.getElementById('statusMsg').style.color = '#64748b';
+  document.getElementById('statusMsg').textContent = '🔄 시세 조회 중…';
+
+  const ids = [...new Set(Object.values(CG_IDS))].join(',');
+  const urls = [
+    `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,krw&include_24hr_change=true`,
+    `https://corsproxy.io/?url=${encodeURIComponent(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,krw&include_24hr_change=true`)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd,krw&include_24hr_change=true`)}`,
+  ];
+
+  let ok = false;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (!d?.bitcoin?.usd) continue;
+      // 가격 매핑
+      Object.entries(CG_IDS).forEach(([coin, id]) => {
+        if (d[id]?.usd) prices[coin] = {usd: d[id].usd, change: d[id].usd_24h_change};
+      });
+      if (d.bitcoin?.krw && d.bitcoin?.usd) fx = Math.round(d.bitcoin.krw / d.bitcoin.usd);
+      ok = true; break;
+    } catch(e) {}
+  }
+
+  if (ok) {
+    const now = new Date().toLocaleTimeString('ko-KR');
+    document.getElementById('statusMsg').style.color = '#22c55e';
+    document.getElementById('statusMsg').textContent = `🟢 ${now} 실시간 · CoinGecko`;
+  } else {
+    document.getElementById('statusMsg').style.color = '#ef4444';
+    document.getElementById('statusMsg').textContent = '❌ 갱신 실패';
+  }
+
+  document.getElementById('fxVal').textContent = fx.toLocaleString();
+  btn.disabled = false; btn.textContent = '🔄 갱신';
+  render();
+}
+
+function calcRich() {
+  return HOLDINGS.map(h => {
+    const p = prices[h.coin];
+    const usd = p?.usd ?? null;
+    const change = p?.change ?? null;
+    const val = usd != null ? usd * h.qty * fx : null;
+    let pnlP=null, pnlKRW=null;
+    if (h.avg!=null && usd!=null) { pnlP=((usd-h.avg)/h.avg)*100; pnlKRW=(usd-h.avg)*h.qty*fx; }
+    const ath=ATH[h.coin];
+    const athP=(ath&&usd)?((ath-usd)/usd)*100:null;
+    const athV=(ath&&usd)?ath*h.qty*fx:null;
+    return {...h, usd, change, val, pnlP, pnlKRW, athP, athV};
+  });
+}
+
+function render() {
+  const rich = calcRich();
+  const total    = rich.reduce((s,h)=>s+(h.val??0),0);
+  const totalATH = rich.reduce((s,h)=>s+(h.athV??0),0);
+  const totCost  = rich.reduce((s,h)=>s+(h.avg!=null?h.avg*h.qty*fx:0),0);
+  const totPnL   = rich.reduce((s,h)=>s+(h.pnlKRW??0),0);
+
+  document.getElementById('totalVal').textContent = `₩${Math.round(total).toLocaleString()}`;
+  document.getElementById('c1').textContent = '₩'+f(total);
+  document.getElementById('c2').textContent = totCost>0?'₩'+f(totCost):'—';
+  document.getElementById('c3').textContent = totCost>0?(totPnL>=0?'+':'')+'₩'+f(Math.abs(totPnL)):'—';
+  document.getElementById('c3').style.color = pc(totPnL);
+  document.getElementById('c4').textContent = totCost>0?(totPnL>=0?'+':'')+((totPnL/totCost)*100).toFixed(1)+'%':'—';
+  document.getElementById('c4').style.color = pc(totPnL);
+
+  // ATH 바
+  document.getElementById('athCur').textContent = '₩'+f(total);
+  document.getElementById('athMax').textContent = '₩'+f(totalATH);
+  document.getElementById('athFill').style.width = Math.min(100,(total/totalATH)*100)+'%';
+  document.getElementById('athGain').textContent = '+₩'+f(totalATH-total);
+  document.getElementById('athMult').textContent = '(×'+(totalATH/total).toFixed(1)+')';
+
+  // 테이블
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  const sorted = [...rich].sort((a,b)=>(b.val??0)-(a.val??0));
+  sorted.forEach(h => {
+    const exC = EX_COLOR[h.ex];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div class="coin-name">${h.coin}</div>
+        <div class="ex-badge" style="color:${exC};background:${exC}22">${h.ex}</div>
+        <div class="qty">${fq(h.qty)}개</div>
+      </td>
+      <td>
+        <div class="price">${fu(h.usd)}${h.change!=null?`<span style="font-size:8px;color:${pc(h.change)};margin-left:4px">${h.change>=0?'▲':'▼'}${Math.abs(h.change).toFixed(1)}%</span>`:''}</div>
+        <div class="krw-price">≈₩${h.usd!=null?Math.round(h.usd*fx).toLocaleString():'—'}</div>
+      </td>
+      <td style="text-align:right">
+        <div class="val-krw">₩${f(h.val)}</div>
+        <div class="pct">${total>0&&h.val?((h.val/total)*100).toFixed(1):0}%</div>
+      </td>
+      <td style="text-align:right">
+        ${h.avg!=null?`<div style="font-size:7px;color:#64748b">${fu(h.avg)}</div>`:''}
+        ${h.pnlP!=null?`<div class="pnl-val" style="color:${pc(h.pnlP)}">${h.pnlP>=0?'+':''}${h.pnlP.toFixed(1)}%</div>`:''}
+        ${h.athP!=null?`<div class="ath-pct">↑ATH ${h.athP>=1000?(h.athP/1000).toFixed(0)+'K':Math.round(h.athP)}%</div>`:''}
+        ${h.avg==null?`<div class="no-avg">평단없음</div>`:''}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  if (currentView === 'ex') renderEx();
+}
+
+function renderEx() {
+  const rich = calcRich();
+  const total = rich.reduce((s,h)=>s+(h.val??0),0);
+  const m = {};
+  rich.forEach(h => {
+    if (!m[h.ex]) m[h.ex]={name:h.ex,value:0};
+    m[h.ex].value += h.val??0;
+  });
+  const exList = Object.values(m).filter(x=>x.value>0).sort((a,b)=>b.value-a.value);
+  const container = document.getElementById('exCards');
+  container.innerHTML = '';
+  exList.forEach(ex => {
+    const div = document.createElement('div');
+    div.className = 'ex-card';
+    div.style.borderLeft = `3px solid ${EX_COLOR[ex.name]}`;
+    div.innerHTML = `
+      <div class="ex-name" style="color:${EX_COLOR[ex.name]}">${ex.name}</div>
+      <div class="ex-val">₩${f(ex.value)}</div>
+      <div class="ex-pct">${total>0?((ex.value/total)*100).toFixed(1):0}%</div>`;
+    container.appendChild(div);
+  });
+}
+
+// 시작 & 2분마다 자동갱신
+fetchAll();
+setInterval(fetchAll, 120000);
+</script>
+</body>
+</html>
