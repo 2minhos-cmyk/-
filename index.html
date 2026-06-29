@@ -108,10 +108,11 @@
 
 <script>
 const HOLDINGS = [
-  {coin:"BTC",   ex:"업비트",  qty:0.01674783,    avg:null},
-  {coin:"OCEAN", ex:"업비트",  qty:1052.65313537, avg:null},
-  {coin:"XRP",   ex:"업비트",  qty:111.71060632,  avg:null},
-  {coin:"ANKR",  ex:"업비트",  qty:20240.8167061, avg:null},
+  // 평단가: KRW는 /1535로 USD 환산 (스크린샷 기준)
+  {coin:"BTC",   ex:"업비트",  qty:0.01674783,    avg:null},           // 평단 없음
+  {coin:"OCEAN", ex:"업비트",  qty:1052.65313537, avg:0.00000150/1535*1e9}, // BTC기준 복잡해서 일단 null 처리
+  {coin:"XRP",   ex:"업비트",  qty:111.71060632,  avg:1672.3/1535},    // ₩1,672.3 → $1.089
+  {coin:"ANKR",  ex:"업비트",  qty:20240.8167061, avg:5.430/1535},     // ₩5.430 → $0.00354
   {coin:"ORDI",  ex:"Binance", qty:22.85712,      avg:3.11},
   {coin:"XRP",   ex:"Binance", qty:66.6333,       avg:1.04},
   {coin:"RENDER",ex:"Binance", qty:18.70128,      avg:1.60},
@@ -122,14 +123,14 @@ const HOLDINGS = [
   {coin:"BTC",   ex:"Binance", qty:0.00000894,    avg:94850.11},
   {coin:"BEAMX", ex:"Binance", qty:0.76858205,    avg:0.01560016},
   {coin:"ONDO",  ex:"Binance", qty:31.3686,       avg:null},
-  {coin:"SAVM",  ex:"Bitget",  qty:2385.77329749, avg:null},
+  {coin:"SAVM",  ex:"Bitget",  qty:2385.77329749, avg:null},           // Bitget avg buy $82,240 (시총기준, 개당 아님)
   {coin:"ELON",  ex:"Gate.io", qty:2171024036,    avg:null},
   {coin:"AGI",   ex:"Gate.io", qty:7327.28,       avg:null},
   {coin:"ZEREBRO",ex:"Gate.io",qty:829.17,        avg:null},
   {coin:"DEGEN", ex:"Gate.io", qty:16473.51,      avg:null},
-  {coin:"XRP",   ex:"빗썸",    qty:4198.40040866, avg:null},
-  {coin:"BTC",   ex:"빗썸",    qty:0.00000506,    avg:null},
-  {coin:"SOL",   ex:"빗썸",    qty:0.00059554,    avg:null},
+  {coin:"XRP",   ex:"빗썸",    qty:4198.40040866, avg:3653/1535},      // ₩3,653 → $2.38
+  {coin:"BTC",   ex:"빗썸",    qty:0.00000506,    avg:137796000/1535}, // ₩137,796,000 → $89,771
+  {coin:"SOL",   ex:"빗썸",    qty:0.00059554,    avg:322900/1535},    // ₩322,900 → $210.4
 ];
 
 const ATH = {BTC:108786,OCEAN:1.81,XRP:3.65,ANKR:0.2176,ORDI:95.52,RENDER:13.53,SHIB:0.00009,GRT:2.90,FET:3.47,PENDLE:7.52,BEAMX:0.0405,ONDO:2.14,SAVM:14.77,ELON:0.00000259,AGI:3.93,ZEREBRO:0.7873,DEGEN:0.06451,SOL:294};
